@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}Quality Control Test Logs{% endblock %}
+{% block page_header %}Quality Control Test Logs{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'test_create' %}" class="btn btn-primary">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px;">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+    Log Analysis
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filters Card -->
+<div class="card margin-bottom-24">
+    <form method="get" style="display: flex; flex-wrap: wrap; gap: 16px; width: 100%;">
+        <div style="flex: 2; min-width: 200px;">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search by Sample ID or name..." 
+                   style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary);">
+        </div>
+        
+        <div style="flex: 1; min-width: 150px;">
+            <select name="type" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary);">
+                <option value="">-- All Test Types --</option>
+                {% for val, label in test_types %}
+                <option value="{{ val }}" {% if type_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="flex: 1; min-width: 150px;">
+            <select name="status" style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary);">
+                <option value="">-- All Review Statuses --</option>
+                {% for val, label in statuses %}
+                <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px; align-items: center;">
+            <button type="submit" class="btn btn-secondary">Filter</button>
+            {% if query or status_filter or type_filter %}
+            <a href="{% url 'test_list' %}" class="btn btn-secondary" style="border:none;">Clear</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Test Logs Grid/Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Sample ID</th>
+                    <th>Sample Description</th>
+                    <th>Test Method</th>
+                    <th>Measured Value</th>
+                    <th>Date Conducted</th>
+                    <th>Analyst</th>
+                    <th>Specification Check</th>
+                    <th>Review Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for test in tests %}
+                <tr>
+                    <td><strong>{{ test.sample_id }}</strong></td>
+                    <td>{{ test.sample_name }}</td>
+                    <td>{{ test.get_test_type_display }}</td>
+                    <td>
+                        <span class="{% if test.is_within_spec %}success-text{% else %}danger-text{% endif %}" style="font-weight: 600;">
+                            {{ test.result_value }} {{ test.result_unit }}
+                        </span>
+                    </td>
+                    <td>{{ test.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ test.analyst.username }}</td>
+                    <td>
+                        {% if test.is_within_spec %}
+                        <span class="success-text" style="font-weight: 600; font-size: 0.82rem;">✓ IN SPEC</span>
+                        {% else %}
+                        <span class="danger-text" style="font-weight: 600; font-size: 0.82rem;">⚠ OUT OF SPEC</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ test.status }}">{{ test.get_status_display }}</span>
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="{% url 'test_detail' test.pk %}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">Details</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="9" class="text-center" style="padding: 40px 20px; color: var(--text-muted);">
+                        No laboratory analysis runs match your filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

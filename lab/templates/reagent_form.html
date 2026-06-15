@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_header %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+    <div style="margin-bottom: 20px;">
+        <h3 style="font-size: 1.2rem; font-weight: 600;">Reagent Record Details</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Update inventory volumes, grades, expiration limits, and safety hazard classes.</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        <div class="form-grid">
+            <div class="form-group form-group-full">
+                <label for="{{ form.name.id_for_label }}">Chemical Name</label>
+                {{ form.name }}
+                {% if form.name.errors %}
+                <span class="danger-text">{{ form.name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.cas_number.id_for_label }}">CAS Registry Number</label>
+                {{ form.cas_number }}
+                {% if form.cas_number.errors %}
+                <span class="danger-text">{{ form.cas_number.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.grade.id_for_label }}">Chemical Grade</label>
+                {{ form.grade }}
+                {% if form.grade.errors %}
+                <span class="danger-text">{{ form.grade.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.quantity.id_for_label }}">Stock Quantity</label>
+                {{ form.quantity }}
+                {% if form.quantity.errors %}
+                <span class="danger-text">{{ form.quantity.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.unit.id_for_label }}">Measurement Unit</label>
+                {{ form.unit }}
+                {% if form.unit.errors %}
+                <span class="danger-text">{{ form.unit.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.expiry_date.id_for_label }}">Expiry Date</label>
+                {{ form.expiry_date }}
+                {% if form.expiry_date.errors %}
+                <span class="danger-text">{{ form.expiry_date.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.safety_hazard.id_for_label }}">Safety Hazard Group</label>
+                {{ form.safety_hazard }}
+                {% if form.safety_hazard.errors %}
+                <span class="danger-text">{{ form.safety_hazard.errors.0 }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="form-actions">
+            <a href="{% url 'reagent_list' %}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Reagent</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

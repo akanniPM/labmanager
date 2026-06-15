@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_header %}Dashboard{% endblock %}
+
+{% block topbar_actions %}
+<a href="{% url 'test_create' %}" class="btn btn-primary">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px;">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+    Log Test
+</a>
+{% endblock %}
+
+{% block content %}
+<!-- ── KPI Grid ── -->
+<div class="stats-grid">
+    <div class="card stat-card blue">
+        <div class="stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v13.01c0 .192-.157.348-.351.348H5.13a.35.35 0 0 1-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .351.156.351.348Zm4.5 0v13.01c0 .192-.156.348-.35.348H9.63c-.194 0-.35-.156-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .35.156.35.348Zm4.5 0v13.01c0 .192-.156.348-.35.348h-4.27a.35.35 0 0 1-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .35.156.35.348ZM3 18.75h18v1.5H3v-1.5Z" />
+            </svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Total Tests</div>
+            <div class="stat-value">{{ total_tests }}</div>
+        </div>
+    </div>
+
+    <div class="card stat-card amber">
+        <div class="stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
+            </svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Pending Approval</div>
+            <div class="stat-value">{{ pending_tests }}</div>
+        </div>
+    </div>
+
+    <div class="card stat-card green">
+        <div class="stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
+            </svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Approved CoA</div>
+            <div class="stat-value">{{ approved_tests }}</div>
+        </div>
+    </div>
+
+    <div class="card stat-card red">
+        <div class="stat-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+            </svg>
+        </div>
+        <div class="stat-info">
+            <div class="stat-label">Out of Specs</div>
+            <div class="stat-value">{{ flagged_tests }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Dashboard Split Section ── -->
+<div class="dashboard-split">
+    <!-- Left Column: Chart -->
+    <div class="card">
+        <div class="table-header">
+            <h3>Purity & pH Analysis Quality Trends</h3>
+            <span class="badge badge-grade">Live specs</span>
+        </div>
+        <div style="position: relative; height: 300px; width: 100%;">
+            <canvas id="qcTrendsChart"></canvas>
+        </div>
+    </div>
+
+    <!-- Right Column: Inventory Alerts -->
+    <div class="card">
+        <div class="table-header" style="margin-bottom: 12px;">
+            <h3>Reagent Safety Alerts</h3>
+            <span class="badge badge-hazard" style="background: rgba(239, 68, 68, 0.15)">
+                {{ expired_count|add:low_stock_count }} issues
+            </span>
+        </div>
+        
+        <div style="display: flex; flex-direction: column; gap: 12px;">
+            {% if expired_reagents %}
+                {% for r in expired_reagents %}
+                <div class="alert alert-danger" style="margin-bottom: 0; font-size: 0.85rem; padding: 10px 12px;">
+                    <div style="display: flex; flex-direction: column;">
+                        <strong>Expired: {{ r.name }}</strong>
+                        <span style="font-size: 0.78rem; opacity: 0.8;">Expired on {{ r.expiry_date|date:"Y-m-d" }}</span>
+                    </div>
+                    {% if request.user.is_staff %}
+                    <a href="{% url 'reagent_edit' r.pk %}" class="badge" style="background: var(--accent-danger); color: white;">Restock</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if low_stock_reagents %}
+                {% for r in low_stock_reagents %}
+                <div class="alert alert-warning" style="margin-bottom: 0; font-size: 0.85rem; padding: 10px 12px;">
+                    <div style="display: flex; flex-direction: column;">
+                        <strong>Low Stock: {{ r.name }}</strong>
+                        <span style="font-size: 0.78rem; opacity: 0.8;">Only {{ r.quantity }} {{ r.unit }} left</span>
+                    </div>
+                    {% if request.user.is_staff %}
+                    <a href="{% url 'reagent_edit' r.pk %}" class="badge" style="background: var(--accent-warning); color: black;">Update</a>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if not expired_reagents and not low_stock_reagents %}
+                <div class="text-center" style="padding: 40px 20px; color: var(--text-muted);">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width: 44px; height: 44px; margin: 0 auto 12px; opacity: 0.5;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75 11.25 15 15 9.75M21 12c0 1.268-.63 2.39-1.593 3.068a3.745 3.745 0 0 1-1.043 3.296 3.745 3.745 0 0 1-3.296 1.043A3.745 3.745 0 0 1 12 21c-1.268 0-2.39-.63-3.068-1.593a3.746 3.746 0 0 1-3.296-1.043 3.745 3.745 0 0 1-1.043-3.296A3.745 3.745 0 0 1 3 12c0-1.268.63-2.39 1.593-3.068a3.745 3.745 0 0 1 1.043-3.296 3.746 3.746 0 0 1 3.296-1.043A3.746 3.746 0 0 1 12 3c1.268 0 2.39.63 3.068 1.593a3.746 3.746 0 0 1 3.296 1.043 3.746 3.746 0 0 1 1.043 3.296A3.745 3.745 0 0 1 21 12Z" />
+                    </svg>
+                    <p style="font-size: 0.85rem; font-weight: 500;">All reagents in compliance.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- ── Recent Test Logs Table ── -->
+<div class="card">
+    <div class="table-header">
+        <h3>Recent QC Analysis Logs</h3>
+        <a href="{% url 'test_list' %}" class="btn btn-secondary" style="padding: 6px 12px; font-size: 0.8rem;">View All</a>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Sample ID</th>
+                    <th>Sample Name</th>
+                    <th>Analysis Type</th>
+                    <th>Result</th>
+                    <th>Analyst</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in recent_tests %}
+                <tr>
+                    <td><strong>{{ log.sample_id }}</strong></td>
+                    <td>{{ log.sample_name }}</td>
+                    <td>{{ log.get_test_type_display }}</td>
+                    <td>
+                        <span class="{% if log.is_within_spec %}success-text{% else %}danger-text{% endif %}" style="font-weight: 600;">
+                            {{ log.result_value }} {{ log.result_unit }}
+                        </span>
+                    </td>
+                    <td>{{ log.analyst.username }}</td>
+                    <td>
+                        <span class="badge badge-{{ log.status }}">{{ log.get_status_display }}</span>
+                    </td>
+                    <td style="text-align: right;">
+                        <a href="{% url 'test_detail' log.pk %}" class="btn btn-secondary" style="padding: 5px 10px; font-size: 0.78rem;">Details</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center" style="padding: 30px; color: var(--text-muted);">
+                        No analysis tests logged yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<!-- Chart.js CDN -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Load JSON data safely
+        const rawData = '{{ chart_data_json|escapejs }}';
+        if (!rawData) return;
+        const chartLogs = JSON.parse(rawData);
+        
+        if (chartLogs.length === 0) {
+            document.getElementById('qcTrendsChart').parentElement.innerHTML = 
+                '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-muted);">Not enough data for visualization</div>';
+            return;
+        }
+
+        const labels = chartLogs.map(l => l.sample_id);
+        const dataValues = chartLogs.map(l => l.value);
+        const minLimits = chartLogs.map(l => l.min);
+        const maxLimits = chartLogs.map(l => l.max);
+
+        // Chart styling colors helper
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+        const gridColor = isLight ? '#e4e4e7' : '#27272a';
+        const labelColor = isLight ? '#71717a' : '#a1a1aa';
+
+        const ctx = document.getElementById('qcTrendsChart').getContext('2d');
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [
+                    {
+                        label: 'Result Value',
+                        data: dataValues,
+                        borderColor: '#3b82f6',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        borderWidth: 2.5,
+                        tension: 0.15,
+                        fill: true,
+                        pointBackgroundColor: '#3b82f6',
+                        pointHoverRadius: 6
+                    },
+                    {
+                        label: 'Upper Spec Limit',
+                        data: maxLimits,
+                        borderColor: '#ef4444',
+                        borderDash: [6, 4],
+                        borderWidth: 1.5,
+                        fill: false,
+                        pointStyle: 'none',
+                        pointRadius: 0
+                    },
+                    {
+                        label: 'Lower Spec Limit',
+                        data: minLimits,
+                        borderColor: '#f59e0b',
+                        borderDash: [6, 4],
+                        borderWidth: 1.5,
+                        fill: false,
+                        pointStyle: 'none',
+                        pointRadius: 0
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        position: 'top',
+                        labels: {
+                            color: labelColor,
+                            font: { family: 'Inter', size: 11 }
+                        }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            afterBody: function(context) {
+                                const index = context[0].dataIndex;
+                                return `Sample: ${chartLogs[index].sample_name}\nType: ${chartLogs[index].test_type}`;
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: gridColor },
+                        ticks: { color: labelColor, font: { family: 'Inter', size: 10 } }
+                    },
+                    y: {
+                        grid: { color: gridColor },
+                        ticks: { color: labelColor, font: { family: 'Inter', size: 10 } }
+                    }
+                }
+            }
+        });
+    });
+</script>
+{% endblock %}

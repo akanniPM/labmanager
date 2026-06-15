@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Lab Data Manager{% endblock %} — FixFlow Labs</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <!-- Blocking Script to prevent Theme Flashing -->
+    <script>
+        (function() {
+            const savedTheme = localStorage.getItem('lab-theme') || 'dark';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+        })();
+    </script>
+    {% block head_extra %}{% endblock %}
+</head>
+<body>
+    <div class="app-layout">
+        <!-- ── Sidebar ── -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75ZM12 21a9.003 9.003 0 0 0 8.354-5.646 9.003 9.003 0 0 0-8.354-5.646 9.003 9.003 0 0 0-8.354 5.646A9.003 9.003 0 0 0 12 21Zm0-12.9a.75.75 0 1 1 0-1.5.75.75 0 0 1 0 1.5Z" />
+                    </svg>
+                </div>
+                <div class="brand-details">
+                    <h1>FixFlow</h1>
+                    <span class="brand-sub">Lab Manager</span>
+                </div>
+            </div>
+            
+            <nav class="sidebar-nav">
+                <span class="nav-section-label">General</span>
+                <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 14.25v2.25m3-4.5v4.5m3-6.75v6.75m3-9v9M6 20.25h12A2.25 2.25 0 0 0 20.25 18V6A2.25 2.25 0 0 0 18 3.75H6A2.25 2.25 0 0 0 3.75 6v12A2.25 2.25 0 0 0 6 20.25Z" />
+                    </svg>
+                    Dashboard
+                </a>
+
+                <span class="nav-section-label">Data Management</span>
+                <a href="{% url 'test_list' %}" class="nav-link {% if 'test' in request.resolver_match.url_name %}active{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                    </svg>
+                    Test Logs (QC)
+                </a>
+                <a href="{% url 'reagent_list' %}" class="nav-link {% if 'reagent' in request.resolver_match.url_name %}active{% endif %}">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 3.104v13.01c0 .192-.157.348-.351.348H5.13a.35.35 0 0 1-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .351.156.351.348Zm4.5 0v13.01c0 .192-.156.348-.35.348H9.63c-.194 0-.35-.156-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .35.156.35.348Zm4.5 0v13.01c0 .192-.156.348-.35.348h-4.27a.35.35 0 0 1-.35-.348V3.104c0-.192.156-.348.35-.348h4.27c.194 0 .35.156.35.348ZM3 18.75h18v1.5H3v-1.5Z" />
+                    </svg>
+                    Reagent Inventory
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-avatar">
+                    {{ request.user.username|slice:":1"|upper }}
+                </div>
+                <div class="user-info">
+                    <p class="user-name">{{ request.user.first_name }} {{ request.user.last_name }}</p>
+                    <p class="user-role">{% if request.user.is_staff %}Lab Manager{% else %}Analyst{% endif %}</p>
+                </div>
+                <a href="{% url 'logout' %}" class="logout-btn" title="Log Out">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 18px; height: 18px;">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M12 9l-3 3m0 0 3 3m-3-3h12.75" />
+                    </svg>
+                </a>
+            </div>
+        </aside>
+
+        <!-- ── Main Panel ── -->
+        <main class="main-panel">
+            <!-- ── Topbar ── -->
+            <header class="topbar">
+                <div class="page-title">
+                    <h2>{% block page_header %}Dashboard{% endblock %}</h2>
+                </div>
+                <div class="topbar-actions">
+                    <button class="btn-icon" id="theme-toggle" title="Toggle Light/Dark Theme">
+                        <!-- Sun Icon -->
+                        <svg class="theme-icon-sun" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m0 13.5V21M9.75 9.75l-1.5-1.5m11.25 11.25l-1.5-1.5M12 5.25a6.75 6.75 0 1 0 0 13.5 6.75 6.75 0 0 0 0-13.5ZM3 12h2.25m13.5 0H21M9.75 14.25l-1.5 1.5m11.25-11.25l-1.5 1.5" />
+                        </svg>
+                        <!-- Moon Icon -->
+                        <svg class="theme-icon-moon" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" style="width: 18px; height: 18px;">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" />
+                        </svg>
+                    </button>
+                    {% block topbar_actions %}{% endblock %}
+                </div>
+            </header>
+
+            <!-- ── Content Wrapper ── -->
+            <div class="content-wrapper">
+                <!-- Messages/Alerts Container -->
+                {% if messages %}
+                <div class="messages-container">
+                    {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}">
+                        <span>{{ message }}</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="{% static 'js/main.js' %}"></script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

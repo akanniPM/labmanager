@@ -1,0 +1,127 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }}{% endblock %}
+{% block page_header %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="card form-card">
+    <div style="margin-bottom: 24px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 16px;">
+        <h3 style="font-size: 1.25rem; font-weight: 700;">Laboratory Analysis Record</h3>
+        <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;">Log raw results, reference range limits, and method parameters to generate Certificates of Analysis.</p>
+    </div>
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: var(--accent-blue)">1. Primary Sample Specs</h4>
+        <div class="form-grid" style="margin-bottom: 24px;">
+            <div class="form-group">
+                <label for="{{ form.sample_name.id_for_label }}">Sample/Batch Name</label>
+                {{ form.sample_name }}
+                {% if form.sample_name.errors %}
+                <span class="danger-text">{{ form.sample_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.sample_id.id_for_label }}">Sample / Batch ID</label>
+                {{ form.sample_id }}
+                {% if form.sample_id.errors %}
+                <span class="danger-text">{{ form.sample_id.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.test_type.id_for_label }}">Analytical Test Type</label>
+                {{ form.test_type }}
+                {% if form.test_type.errors %}
+                <span class="danger-text">{{ form.test_type.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <div style="display: flex; gap: 10px; width: 100%;">
+                    <div style="flex: 2;">
+                        <label for="{{ form.result_value.id_for_label }}">Result Obtained</label>
+                        {{ form.result_value }}
+                    </div>
+                    <div style="flex: 1;">
+                        <label for="{{ form.result_unit.id_for_label }}">Unit</label>
+                        {{ form.result_unit }}
+                    </div>
+                </div>
+                {% if form.result_value.errors or form.result_unit.errors %}
+                <span class="danger-text">{{ form.result_value.errors.0|default:form.result_unit.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.ref_min.id_for_label }}">Lower Spec Limit (min)</label>
+                {{ form.ref_min }}
+                {% if form.ref_min.errors %}
+                <span class="danger-text">{{ form.ref_min.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.ref_max.id_for_label }}">Upper Spec Limit (max)</label>
+                {{ form.ref_max }}
+                {% if form.ref_max.errors %}
+                <span class="danger-text">{{ form.ref_max.errors.0 }}</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 16px; color: var(--accent-blue)">2. Method & Reagent Parameters (JSON Field Serialization)</h4>
+        <div class="form-grid" style="margin-bottom: 24px;">
+            <div class="form-group">
+                <label for="{{ form.param_temperature.id_for_label }}">Analysis Temp (°C)</label>
+                {{ form.param_temperature }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.param_column.id_for_label }}">HPLC Column Type</label>
+                {{ form.param_column }}
+            </div>
+
+            <div class="form-group form-group-full">
+                <label for="{{ form.param_mobile_phase.id_for_label }}">HPLC Mobile Phase Composition</label>
+                {{ form.param_mobile_phase }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.param_titrant_volume.id_for_label }}">Titration Volume (mL)</label>
+                {{ form.param_titrant_volume }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.param_sample_weight.id_for_label }}">Sample Dry Weight (g)</label>
+                {{ form.param_sample_weight }}
+            </div>
+
+            <div class="form-group">
+                <label for="{{ form.param_normality.id_for_label }}">Titrant Normality / Strength</label>
+                {{ form.param_normality }}
+            </div>
+        </div>
+
+        <h4 style="font-size: 1rem; font-weight: 600; margin-bottom: 12px; color: var(--accent-blue)">3. Observations</h4>
+        <div class="form-group form-group-full">
+            <label for="{{ form.notes.id_for_label }}">Lab Notes & Hazards</label>
+            {{ form.notes }}
+            {% if form.notes.errors %}
+            <span class="danger-text">{{ form.notes.errors.0 }}</span>
+            {% endif %}
+        </div>
+
+        <div class="form-actions">
+            {% if test %}
+            <a href="{% url 'test_detail' test.pk %}" class="btn btn-secondary">Cancel</a>
+            {% else %}
+            <a href="{% url 'test_list' %}" class="btn btn-secondary">Cancel</a>
+            {% endif %}
+            <button type="submit" class="btn btn-primary">Save Analysis Log</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

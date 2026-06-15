@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+
+{% block title %}Chemical Reagents{% endblock %}
+{% block page_header %}Chemical Reagents{% endblock %}
+
+{% block topbar_actions %}
+{% if request.user.is_staff %}
+<a href="{% url 'reagent_create' %}" class="btn btn-primary">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px;">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+    </svg>
+    Add Reagent
+</a>
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<div class="card margin-bottom-24">
+    <!-- Search Bar & Filters -->
+    <form method="get" class="flex-between" style="gap: 16px; width: 100%;">
+        <div style="flex: 1; position: relative;">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search reagents by name or CAS registry..." 
+                   style="width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary);">
+        </div>
+        <button type="submit" class="btn btn-secondary">Search</button>
+        {% if query %}
+        <a href="{% url 'reagent_list' %}" class="btn btn-secondary" style="border:none;">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+<!-- Reagents Inventory Table -->
+<div class="card">
+    <div class="table-responsive">
+        <table class="custom-table">
+            <thead>
+                <tr>
+                    <th>Reagent Name</th>
+                    <th>CAS Registry No</th>
+                    <th>Grade</th>
+                    <th>Stock Quantity</th>
+                    <th>Expiry Date</th>
+                    <th>Safety Hazard</th>
+                    {% if request.user.is_staff %}
+                    <th style="text-align: right;">Actions</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reagents %}
+                <tr {% if r.is_expired %}style="background: rgba(239, 68, 68, 0.02)"{% endif %}>
+                    <td>
+                        <strong style="color: var(--text-primary);">{{ r.name }}</strong>
+                        {% if r.is_expired %}
+                        <span class="badge badge-flagged" style="margin-left: 6px; font-size: 0.65rem;">Expired</span>
+                        {% endif %}
+                    </td>
+                    <td><code>{{ r.cas_number|default:"N/A" }}</code></td>
+                    <td><span class="badge badge-grade">{{ r.get_grade_display }}</span></td>
+                    <td>
+                        <span style="font-weight: 600;">{{ r.quantity }}</span> {{ r.unit }}
+                    </td>
+                    <td>
+                        <span class="{% if r.is_expired %}danger-text{% endif %}" style="font-weight: 500;">
+                            {{ r.expiry_date|date:"Y-m-d" }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-hazard {{ r.safety_hazard }}">
+                            {{ r.get_safety_hazard_display }}
+                        </span>
+                    </td>
+                    {% if request.user.is_staff %}
+                    <td style="text-align: right;">
+                        <div class="flex-gap-12" style="justify-content: flex-end;">
+                            <a href="{% url 'reagent_edit' r.pk %}" class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.78rem;">Edit</a>
+                            
+                            <!-- Delete Form -->
+                            <form action="{% url 'reagent_delete' r.pk %}" method="post" onsubmit="return confirm('Are you sure you want to delete this reagent from the database?');" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-danger" style="padding: 4px 10px; font-size: 0.78rem; border: none;">Remove</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="text-center" style="padding: 40px 20px; color: var(--text-muted);">
+                        No reagents matching search parameters found in inventory.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

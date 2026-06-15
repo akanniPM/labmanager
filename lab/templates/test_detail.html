@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+
+{% block title %}Test Log: {{ test.sample_id }}{% endblock %}
+{% block page_header %}QC Test Analysis Report{% endblock %}
+
+{% block topbar_actions %}
+<div class="flex-gap-12">
+    {% if request.user.is_staff or test.analyst == request.user %}
+        {% if test.status != 'approved' or request.user.is_staff %}
+        <a href="{% url 'test_edit' test.pk %}" class="btn btn-secondary">
+            Edit Log
+        </a>
+        {% endif %}
+    {% endif %}
+    
+    <a href="{% url 'export_coa_pdf' test.pk %}" class="btn btn-primary">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" style="width: 16px; height: 16px;">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
+        </svg>
+        Export CoA PDF
+    </a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="detail-grid">
+    <!-- Left Column: Core Analytical Details -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- General Analysis Info Card -->
+        <div class="card">
+            <div class="table-header" style="border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px;">
+                <h3>Metadata & Logging Info</h3>
+                <span class="badge badge-{{ test.status }}">{{ test.get_status_display }}</span>
+            </div>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; margin-top: 16px;">
+                <div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Sample ID</p>
+                    <p style="font-size: 1rem; font-weight: 700; margin-top: 2px;">{{ test.sample_id }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Sample Description</p>
+                    <p style="font-size: 1rem; font-weight: 600; margin-top: 2px;">{{ test.sample_name }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Test Method Category</p>
+                    <p style="font-size: 1rem; font-weight: 600; margin-top: 2px;">{{ test.get_test_type_display }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Date Logged</p>
+                    <p style="font-size: 1rem; font-weight: 600; margin-top: 2px;">{{ test.created_at|date:"Y-m-d H:i" }}</p>
+                </div>
+                <div>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase;">Conducted By (Analyst)</p>
+                    <p style="font-size: 1rem; font-weight: 600; margin-top: 2px;">{{ test.analyst.first_name }} {{ test.analyst.last_name }} ({{ test.analyst.username }})</p>
+                </div>
+            </div>
+
+            {% if test.notes %}
+            <div style="margin-top: 24px; border-top: 1px solid var(--border-subtle); padding-top: 16px;">
+                <p style="font-size: 0.8rem; color: var(--text-muted); font-weight: 500; text-transform: uppercase; margin-bottom: 6px;">Analyst Notes & Hazards</p>
+                <p style="font-size: 0.95rem; color: var(--text-secondary); line-height: 1.6;">{{ test.notes }}</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Raw Parameters Table -->
+        {% if formatted_params %}
+        <div class="card">
+            <div class="table-header" style="margin-bottom: 16px;">
+                <h3>Raw Instrument & Titration Readings</h3>
+                <span class="badge badge-grade">Data readings</span>
+            </div>
+            
+            <div class="table-responsive">
+                <table class="custom-table" style="border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden;">
+                    <thead>
+                        <tr style="background: rgba(255, 255, 255, 0.01);">
+                            <th>Parameter Parameter Name</th>
+                            <th>Recorded Value</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for key, val in formatted_params.items %}
+                        <tr>
+                            <td><strong>{{ key }}</strong></td>
+                            <td><code>{{ val }}</code></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Verification & Approval status -->
+    <div style="display: flex; flex-direction: column; gap: 24px;">
+        <!-- Spec Limits Card -->
+        <div class="card" style="border-left: 4px solid {% if test.is_within_spec %}var(--accent-success){% else %}var(--accent-danger){% endif %};">
+            <div class="table-header" style="margin-bottom: 16px;">
+                <h3>QA Compliance Check</h3>
+            </div>
+            
+            <div style="text-align: center; padding: 16px 0; border-bottom: 1px solid var(--border-subtle); margin-bottom: 16px;">
+                <p style="font-size: 0.85rem; color: var(--text-muted); font-weight: 500;">RESULT OBTAINED</p>
+                <p style="font-size: 2.2rem; font-weight: 800; color: {% if test.is_within_spec %}var(--accent-success){% else %}var(--accent-danger){% endif %}; margin-top: 4px;">
+                    {{ test.result_value }} <span style="font-size: 1.2rem; font-weight: 600;">{{ test.result_unit }}</span>
+                </p>
+                <div style="margin-top: 8px;">
+                    {% if test.is_within_spec %}
+                    <span class="badge badge-approved" style="font-size: 0.8rem; padding: 6px 12px;">✓ PASSING SPEC</span>
+                    {% else %}
+                    <span class="badge badge-flagged" style="font-size: 0.8rem; padding: 6px 12px;">⚠ OUT OF LIMITS</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="spec-list">
+                <div class="spec-item">
+                    <span class="spec-label">Min Spec Threshold</span>
+                    <span class="spec-value">{{ test.ref_min|default:"N/A" }}</span>
+                </div>
+                <div class="spec-item">
+                    <span class="spec-label">Max Spec Threshold</span>
+                    <span class="spec-value">{{ test.ref_max|default:"N/A" }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Manager Review Control Box -->
+        {% if request.user.is_staff %}
+        <div class="card">
+            <div style="margin-bottom: 16px;">
+                <h3 style="font-size: 1.1rem; font-weight: 600;">QC Sign-off & Audit</h3>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 4px;">Review analyst logs and verify quality limits before locking the CoA.</p>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                {% if test.status == 'pending' or test.status == 'flagged' %}
+                <form action="{% url 'test_review' test.pk %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="approved">
+                    <button type="submit" class="btn btn-primary" style="width: 100%; background: var(--accent-success); border: none; color: white;">
+                        ✓ Approve & Issue CoA
+                    </button>
+                </form>
+                {% endif %}
+
+                {% if test.status == 'pending' or test.status == 'approved' %}
+                <form action="{% url 'test_review' test.pk %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="flagged">
+                    <button type="submit" class="btn btn-danger" style="width: 100%; border: none;">
+                        ⚠ Reject / Flag as Out-of-Specs
+                    </button>
+                </form>
+                {% endif %}
+                
+                {% if test.status != 'pending' %}
+                <form action="{% url 'test_review' test.pk %}" method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="pending">
+                    <button type="submit" class="btn btn-secondary" style="width: 100%;">
+                        Reset to Pending Audit
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
