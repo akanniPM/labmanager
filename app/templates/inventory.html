@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory{% endblock %}
+{% block page_title %}Inventory{% endblock %}
+
+{% set low_stock_count = low_stock_count %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('inventory.import_invoice') }}" class="btn btn-ghost btn-sm" style="margin-right: 8px;">
+    <svg class="icon" style="margin-right: 4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+    Import Invoice (PDF)
+</a>
+<button class="btn btn-primary btn-sm" data-modal="add-item-modal">+ Add Part</button>
+{% endblock %}
+
+{% block content %}
+<!-- Toolbar -->
+<div class="toolbar">
+    <div class="toolbar-left">
+        <div class="filter-pills">
+            <a href="{{ url_for('inventory.list_inventory') }}"
+               class="filter-pill {% if not show_low %}active{% endif %}">All Parts</a>
+            <a href="{{ url_for('inventory.list_inventory', low_stock=1) }}"
+               class="filter-pill {% if show_low %}active{% endif %} {% if low_stock_count > 0 %}color-danger{% endif %}">
+                <svg class="icon" style="margin-right: 4px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Low Stock ({{ low_stock_count }})
+            </a>
+        </div>
+        <div class="filter-pills">
+            <a href="{{ url_for('inventory.list_inventory', sort='name', low_stock=show_low) }}"
+               class="filter-pill {% if sort == 'name' %}active{% endif %}">A–Z</a>
+            <a href="{{ url_for('inventory.list_inventory', sort='stock', low_stock=show_low) }}"
+               class="filter-pill {% if sort == 'stock' %}active{% endif %}">Stock &uarr;</a>
+            <a href="{{ url_for('inventory.list_inventory', sort='price', low_stock=show_low) }}"
+               class="filter-pill {% if sort == 'price' %}active{% endif %}">Price &darr;</a>
+        </div>
+    </div>
+</div>
+
+<!-- Inventory Table -->
+<div class="card">
+    {% if items %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Part Name</th>
+                    <th>Stock Level</th>
+                    <th>Unit Cost</th>
+                    <th>Selling Price</th>
+                    <th>Margin</th>
+                    <th>Threshold</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                <tr>
+                    <td>
+                        <span class="client-name">{{ item.part_name }}</span>
+                    </td>
+                    <td>
+                        <div class="stock-bar-wrapper">
+                            <span class="stock-qty {% if item.is_low_stock %}low{% elif item.qty_in_stock <= item.threshold_alert * 2 %}medium{% else %}healthy{% endif %}">
+                                {{ item.qty_in_stock }}
+                            </span>
+                            <div class="stock-bar">
+                                <div class="stock-bar-fill {% if item.is_low_stock %}danger{% elif item.qty_in_stock <= item.threshold_alert * 2 %}warning{% else %}healthy{% endif %}"
+                                     style="width: {{ item.stock_percentage }}%;"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td style="color: var(--text-muted);"><span class="naira">{{ "{:,.0f}".format(item.unit_cost) }}</span></td>
+                    <td class="font-semibold"><span class="naira">{{ "{:,.0f}".format(item.selling_price) }}</span></td>
+                    <td class="color-success font-semibold"><span class="naira">{{ "{:,.0f}".format(item.profit_margin) }}</span></td>
+                    <td style="color: var(--text-muted);">{{ item.threshold_alert }}</td>
+                    <td>
+                        <button class="btn btn-ghost btn-sm" data-modal="restock-{{ loop.index }}">Restock</button>
+                    </td>
+                </tr>
+
+                <!-- Restock Modal for this item -->
+                <tr style="display: none;"></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><polygon points="12 22.08 12 12 3 6.92 3 17.08 12 22.08"/><polygon points="12 12 21 6.92 21 17.08 12 22.08"/><polygon points="12 2 3 6.92 12 12 21 6.92 12 2"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <h3>No parts in inventory</h3>
+        <p>Add your first spare part to start tracking stock levels.</p>
+        <button class="btn btn-primary" data-modal="add-item-modal">+ Add Part</button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Restock Modals -->
+{% for item in items %}
+<div class="modal-overlay" id="restock-{{ loop.index }}">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Restock: {{ item.part_name }}</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <p style="color: var(--text-muted); margin-bottom: 16px; font-size: 0.88rem;">
+            Current stock: <strong style="color: var(--text-primary);">{{ item.qty_in_stock }}</strong> units
+        </p>
+        <form action="{{ url_for('inventory.restock', item_id=item.id) }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="restock-qty-{{ loop.index }}">Add Quantity</label>
+                <input type="number" class="form-control" name="qty" id="restock-qty-{{ loop.index }}"
+                       value="10" min="1" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-success">Restock</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endfor %}
+
+<!-- Add Part Modal -->
+<div class="modal-overlay" id="add-item-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Part</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="{{ url_for('inventory.create_item') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="part-name">Part Name *</label>
+                <input type="text" class="form-control" name="part_name" id="part-name"
+                       placeholder="e.g. Samsung A54 LCD" required>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="item-qty">Initial Stock</label>
+                    <input type="number" class="form-control" name="qty_in_stock" id="item-qty"
+                           value="0" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="item-threshold">Alert Threshold</label>
+                    <input type="number" class="form-control" name="threshold_alert" id="item-threshold"
+                           value="3" min="1">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label" for="item-cost">Unit Cost (₦)</label>
+                    <input type="number" class="form-control" name="unit_cost" id="item-cost"
+                           value="0" step="100" min="0">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="item-price">Selling Price (₦)</label>
+                    <input type="number" class="form-control" name="selling_price" id="item-price"
+                           value="0" step="100" min="0">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Part</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

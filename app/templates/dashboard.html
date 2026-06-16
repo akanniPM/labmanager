@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <div class="kpi-card blue fade-in stagger-1">
+        <div class="kpi-top">
+            <span class="kpi-label">Active Repairs</span>
+            <div class="kpi-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+        </div>
+        <div class="kpi-value" data-count="{{ active_repairs }}">0</div>
+    </div>
+
+    <div class="kpi-card green fade-in stagger-2">
+        <div class="kpi-top">
+            <span class="kpi-label">Total Revenue</span>
+            <div class="kpi-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            </div>
+        </div>
+        <div class="kpi-value" data-count="{{ total_revenue|int }}" data-prefix="₦">₦0</div>
+    </div>
+
+    <div class="kpi-card purple fade-in stagger-3">
+        <div class="kpi-top">
+            <span class="kpi-label">Technicians</span>
+            <div class="kpi-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+        </div>
+        <div class="kpi-value" data-count="{{ total_technicians }}">0</div>
+    </div>
+
+    <div class="kpi-card yellow fade-in stagger-4">
+        <div class="kpi-top">
+            <span class="kpi-label">Completed</span>
+            <div class="kpi-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+        </div>
+        <div class="kpi-value" data-count="{{ collected_repairs }}">0</div>
+    </div>
+
+    {% if low_stock_items %}
+    <div class="kpi-card red fade-in stagger-5">
+        <div class="kpi-top">
+            <span class="kpi-label">Low Stock Alerts</span>
+            <div class="kpi-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+        </div>
+        <div class="kpi-value" data-count="{{ low_stock_items|length }}">0</div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Repair Pipeline -->
+<div class="card fade-in stagger-3" style="margin-bottom: 24px;">
+    <div class="card-header">
+        <h3 class="card-title">Repair Pipeline</h3>
+        <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-ghost btn-sm">View All &rarr;</a>
+    </div>
+    <div class="pipeline">
+        {% for status in statuses %}
+        <div class="pipeline-stage" data-status="{{ status }}">
+            <div class="pipeline-count">{{ pipeline[status] }}</div>
+            <div class="pipeline-label">{{ status }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="detail-grid">
+    <!-- Recent Repairs -->
+    <div class="card fade-in stagger-4">
+        <div class="card-header">
+            <h3 class="card-title">Recent Repairs</h3>
+            <a href="{{ url_for('repairs.new_repair') }}" class="btn btn-primary btn-sm">+ New Repair</a>
+        </div>
+        {% if recent_repairs %}
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Client</th>
+                        <th>Device</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for repair in recent_repairs %}
+                    <tr>
+                        <td>
+                            <div class="client-name">{{ repair.client_name }}</div>
+                            <div class="device-info">{{ repair.client_phone }}</div>
+                        </td>
+                        <td>{{ repair.device_info }}</td>
+                        <td><span class="badge badge-{{ repair.status|lower }}">{{ repair.status }}</span></td>
+                        <td><a href="{{ url_for('repairs.detail', repair_id=repair.id) }}" class="action-link">View</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+            </div>
+            <h3>No repairs yet</h3>
+            <p>Create your first repair job to get started.</p>
+            <a href="{{ url_for('repairs.new_repair') }}" class="btn btn-primary">+ New Repair</a>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Technician Workload -->
+    <div class="card fade-in stagger-5">
+        <div class="card-header">
+            <h3 class="card-title">Technician Workload</h3>
+        </div>
+        {% for tech in technicians %}
+        <div class="tech-workload-item">
+            <div class="tech-avatar tech-workload-avatar av-{{ loop.index % 6 + 1 }}">
+                {{ tech.name[0] }}
+            </div>
+            <div class="tech-workload-info">
+                <div class="tech-workload-name">{{ tech.name }}</div>
+                <div class="tech-workload-spec">{{ tech.specialization }}</div>
+            </div>
+            <div class="tech-workload-count">{{ tech.active_job_count }}</div>
+        </div>
+        {% endfor %}
+
+        {% if low_stock_items %}
+        <div class="low-stock-alert-section">
+            <div class="low-stock-alert-header">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                Low Stock Alerts
+            </div>
+            {% for item in low_stock_items %}
+            <div class="low-stock-alert-item">
+                <span class="low-stock-alert-name">{{ item.part_name }}</span>
+                <span class="stock-qty low low-stock-alert-qty">{{ item.qty_in_stock }} left</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

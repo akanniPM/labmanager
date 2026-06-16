@@ -1,0 +1,464 @@
+{% extends "base.html" %}
+
+{% block title %}Import PDF Invoice{% endblock %}
+{% block page_title %}Import Invoice{% endblock %}
+
+{% block content %}
+<div style="margin-bottom: 24px;">
+    <a href="{{ url_for('inventory.list_inventory') }}" class="btn btn-ghost btn-sm">
+        <svg class="icon" style="margin-right: 4px; transform: rotate(180deg);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        Back to Catalog
+    </a>
+</div>
+
+<!-- Upload Section -->
+<div id="upload-section" class="dropzone-container">
+    <div class="dropzone" id="dropzone">
+        <input type="file" id="invoice-file-input" accept=".pdf" style="display: none;">
+        <div class="dropzone-icon">
+            <svg class="icon" style="width: 32px; height: 32px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div class="dropzone-text">
+            <h3>Upload wholesale purchase invoice</h3>
+            <p>Drag and drop your PDF invoice here, or click to browse files</p>
+        </div>
+    </div>
+</div>
+
+<!-- Loader Panel (Hidden by default) -->
+<div id="loader-section" class="card" style="display: none; max-width: 600px; margin: 0 auto;">
+    <div class="loader-panel">
+        <div class="spinner"></div>
+        <div class="loader-status" id="loader-status">Uploading PDF invoice...</div>
+        <div class="loader-sub" id="loader-sub">Preparing extraction workflow.</div>
+        
+        <div class="loader-steps">
+            <div class="loader-step" id="step-upload">
+                <span class="loader-step-bullet"></span>
+                <span>Reading PDF content</span>
+            </div>
+            <div class="loader-step" id="step-extract">
+                <span class="loader-step-bullet"></span>
+                <span>Extracting invoice layout details</span>
+            </div>
+            <div class="loader-step" id="step-ai">
+                <span class="loader-step-bullet"></span>
+                <span>AI parsing with Gemini (Items & Costs)</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Error Alert (Hidden by default) -->
+<div id="error-section" class="card" style="display: none; border-color: rgba(239, 68, 68, 0.2); background: rgba(239, 68, 68, 0.02); max-width: 600px; margin: 0 auto 24px auto;">
+    <div style="display: flex; align-items: center; gap: 12px; color: var(--accent-danger);">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="7.86 2 16.14 2 22 7.86 22 16.14 16.14 22 7.86 22 2 16.14 2 7.86 7.86 2"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <div style="font-weight: 600;" id="error-message">Failed to parse PDF invoice.</div>
+    </div>
+</div>
+
+<!-- Confirmation UI (Hidden by default) -->
+<div id="confirm-section" style="display: none;">
+    <form id="confirm-form" action="{{ url_for('inventory.import_confirm') }}" method="POST">
+        <input type="hidden" name="items_json" id="items-json" value="[]">
+        <input type="hidden" name="total_cost" id="total-cost-input" value="0">
+        
+        <div class="card" style="margin-bottom: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">Verify Invoice Header</h3>
+            </div>
+            <div class="confirm-header-grid">
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="supplier-name">Supplier Name</label>
+                    <input type="text" class="form-control" name="supplier_name" id="supplier-name" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label" for="invoice-number">Invoice Number</label>
+                    <input type="text" class="form-control" name="invoice_number" id="invoice-number" required>
+                </div>
+                <div class="form-group" style="margin-bottom: 0;">
+                    <label class="form-label">Calculated Invoice Total</label>
+                    <div style="font-size: 1.25rem; font-weight: 700; color: var(--text-primary); margin-top: 8px;">
+                        ₦<span id="display-total-cost">0</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header">
+                <h3 class="card-title">Extracted Line Items</h3>
+                <span class="card-subtitle">Default selling prices are set to a 50% markup. Adjust as needed.</span>
+            </div>
+            
+            <div class="table-container" style="margin-bottom: 24px;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Part Name</th>
+                            <th style="width: 110px; text-align: right;">Qty</th>
+                            <th style="width: 140px; text-align: right;">Unit Cost (₦)</th>
+                            <th style="width: 140px; text-align: right;">Suggested Retail (₦)</th>
+                            <th style="width: 120px; text-align: right;">Markup (%)</th>
+                            <th style="width: 130px; text-align: right;">Margin (₦)</th>
+                            <th style="width: 60px; text-align: center;"></th>
+                        </tr>
+                    </thead>
+                    <tbody id="parsed-items-tbody">
+                        <!-- Dynamic items populated here -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; gap: 12px;">
+                <button type="button" class="btn btn-ghost" id="cancel-import-btn">Cancel</button>
+                <button type="submit" class="btn btn-success">Confirm & Restock</button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('invoice-file-input');
+    const uploadSection = document.getElementById('upload-section');
+    const loaderSection = document.getElementById('loader-section');
+    const confirmSection = document.getElementById('confirm-section');
+    const errorSection = document.getElementById('error-section');
+    const errorMessage = document.getElementById('error-message');
+    
+    const loaderStatus = document.getElementById('loader-status');
+    const loaderSub = document.getElementById('loader-sub');
+    const stepUpload = document.getElementById('step-upload');
+    const stepExtract = document.getElementById('step-extract');
+    const stepAi = document.getElementById('step-ai');
+    
+    const supplierInput = document.getElementById('supplier-name');
+    const invoiceInput = document.getElementById('invoice-number');
+    const parsedItemsTbody = document.getElementById('parsed-items-tbody');
+    const displayTotalCost = document.getElementById('display-total-cost');
+    const totalCostInput = document.getElementById('total-cost-input');
+    const itemsJsonInput = document.getElementById('items-json');
+    const confirmForm = document.getElementById('confirm-form');
+    const cancelImportBtn = document.getElementById('cancel-import-btn');
+
+    let parsedItems = [];
+
+    // Trigger click on input when clicking dropzone
+    dropzone.addEventListener('click', () => fileInput.click());
+
+    // Drag-and-drop styling handlers
+    ['dragenter', 'dragover'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropzone.classList.add('drag-active');
+        }, false);
+    });
+
+    ['dragleave', 'drop'].forEach(eventName => {
+        dropzone.addEventListener(eventName, (e) => {
+            e.preventDefault();
+            dropzone.classList.remove('drag-active');
+        }, false);
+    });
+
+    // Drop handler
+    dropzone.addEventListener('drop', (e) => {
+        const dt = e.dataTransfer;
+        const files = dt.files;
+        if (files.length > 0) {
+            handleFile(files[0]);
+        }
+    });
+
+    // File input change handler
+    fileInput.addEventListener('change', (e) => {
+        if (fileInput.files.length > 0) {
+            handleFile(fileInput.files[0]);
+        }
+    });
+
+    // Reset workflow
+    cancelImportBtn.addEventListener('click', () => {
+        confirmSection.style.display = 'none';
+        uploadSection.style.display = 'block';
+        fileInput.value = '';
+        parsedItems = [];
+    });
+
+    // Handle file uploads
+    function handleFile(file) {
+        if (!file.name.toLowerCase().endsWith('.pdf')) {
+            showError('Only PDF files are supported.');
+            return;
+        }
+
+        // Reset UI
+        errorSection.style.display = 'none';
+        uploadSection.style.display = 'none';
+        loaderSection.style.display = 'block';
+
+        // Stage 1: Upload / read
+        updateLoaderStep('upload', 'active');
+        loaderStatus.textContent = 'Reading PDF invoice file...';
+        loaderSub.textContent = `Processing "${file.name}"`;
+
+        // Simulate step transitions for smooth loading visual experience
+        setTimeout(() => {
+            updateLoaderStep('upload', 'completed');
+            updateLoaderStep('extract', 'active');
+            loaderStatus.textContent = 'Analyzing file text layout...';
+            loaderSub.textContent = 'Preparing textual blocks for AI extraction';
+
+            setTimeout(() => {
+                updateLoaderStep('extract', 'completed');
+                updateLoaderStep('ai', 'active');
+                loaderStatus.textContent = 'Gemini AI is parsing items...';
+                loaderSub.textContent = 'Extracting suppliers, parts, quantities, and costs';
+                
+                // Actual API call
+                sendInvoiceToParse(file);
+            }, 800);
+        }, 800);
+    }
+
+    function updateLoaderStep(step, state) {
+        const el = document.getElementById(`step-${step}`);
+        if (!el) return;
+        el.classList.remove('active', 'completed');
+        if (state) el.classList.add(state);
+    }
+
+    function showError(msg) {
+        errorMessage.textContent = msg;
+        errorSection.style.display = 'block';
+        loaderSection.style.display = 'none';
+        uploadSection.style.display = 'block';
+        fileInput.value = '';
+    }
+
+    function sendInvoiceToParse(file) {
+        const formData = new FormData();
+        formData.append('invoice_file', file);
+
+        fetch("{{ url_for('inventory.parse_invoice') }}", {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => {
+            if (!response.ok) {
+                return response.json().then(err => { throw new Error(err.message || 'Server error occurred during parsing'); });
+            }
+            return response.json();
+        })
+        .then(res => {
+            if (res.status === 'success') {
+                updateLoaderStep('ai', 'completed');
+                setTimeout(() => {
+                    renderConfirmation(res.data);
+                }, 500);
+            } else {
+                throw new Error(res.message || 'Parsing failed');
+            }
+        })
+        .catch(err => {
+            console.error('Extraction Error:', err);
+            showError(err.message || 'Unable to connect to service. Verify internet connectivity.');
+        });
+    }
+
+    function renderConfirmation(data) {
+        loaderSection.style.display = 'none';
+        confirmSection.style.display = 'block';
+
+        // Header info
+        supplierInput.value = data.supplier_name || '';
+        invoiceInput.value = data.invoice_number || '';
+        
+        parsedItems = (data.items || []).map((item, idx) => {
+            const qty = parseInt(item.qty) || 0;
+            const cost = parseFloat(item.unit_cost) || 0.0;
+            // suggest retail price with 50% markup
+            const suggestedRetail = Math.round(cost * 1.5);
+            return {
+                id: idx,
+                part_name: item.part_name || '',
+                qty: qty,
+                unit_cost: cost,
+                selling_price: suggestedRetail
+            };
+        });
+
+        rebuildItemsTable();
+    }
+
+    function rebuildItemsTable() {
+        parsedItemsTbody.innerHTML = '';
+        
+        if (parsedItems.length === 0) {
+            parsedItemsTbody.innerHTML = `
+                <tr>
+                    <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 24px;">
+                        No line items parsed. Add parts manually or re-upload.
+                    </td>
+                </tr>
+            `;
+            calculateInvoiceTotals();
+            return;
+        }
+
+        parsedItems.forEach(item => {
+            const tr = document.createElement('tr');
+            tr.setAttribute('data-id', item.id);
+            
+            // Profit margin margin amount
+            const margin = Math.max(0, item.selling_price - item.unit_cost);
+            // Markup percentage
+            const markupPercent = item.unit_cost > 0 ? Math.round((margin / item.unit_cost) * 100) : 0;
+            
+            let badgeClass = 'danger';
+            if (markupPercent >= 40) badgeClass = 'good';
+            else if (markupPercent >= 20) badgeClass = 'warning';
+
+            tr.innerHTML = `
+                <td>
+                    <input type="text" class="table-input" value="${escapeHtml(item.part_name)}" data-field="part_name">
+                </td>
+                <td>
+                    <input type="number" class="table-input table-input-number" value="${item.qty}" min="1" data-field="qty">
+                </td>
+                <td>
+                    <input type="number" class="table-input table-input-number" value="${Math.round(item.unit_cost)}" min="0" data-field="unit_cost">
+                </td>
+                <td>
+                    <input type="number" class="table-input table-input-price" value="${Math.round(item.selling_price)}" min="0" data-field="selling_price">
+                </td>
+                <td>
+                    <div class="markup-container">
+                        <span class="markup-percent-text">${markupPercent}%</span>
+                        <span class="markup-badge ${badgeClass}">${markupPercent >= 50 ? 'Default' : markupPercent >= 40 ? 'Good' : markupPercent >= 20 ? 'Ok' : 'Low'}</span>
+                    </div>
+                </td>
+                <td style="text-align: right; color: var(--text-secondary);" class="margin-cell">
+                    ₦${margin.toLocaleString()}
+                </td>
+                <td style="text-align: center;">
+                    <button type="button" class="row-action-btn remove-row-btn" title="Remove part from restock list">
+                        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
+                    </button>
+                </td>
+            `;
+
+            // Row input listener
+            const inputs = tr.querySelectorAll('input');
+            inputs.forEach(input => {
+                input.addEventListener('input', function() {
+                    const field = this.getAttribute('data-field');
+                    let val = this.value;
+                    
+                    if (field === 'qty') {
+                        val = parseInt(val) || 0;
+                    } else if (field === 'unit_cost' || field === 'selling_price') {
+                        val = parseFloat(val) || 0.0;
+                    }
+                    
+                    item[field] = val;
+                    
+                    // Update dynamic columns in this row
+                    const updatedMargin = Math.max(0, item.selling_price - item.unit_cost);
+                    const updatedMarkup = item.unit_cost > 0 ? Math.round((updatedMargin / item.unit_cost) * 100) : 0;
+                    
+                    let newBadgeClass = 'danger';
+                    let newBadgeText = 'Low';
+                    if (updatedMarkup >= 50) {
+                        newBadgeClass = 'good';
+                        newBadgeText = 'Default';
+                    } else if (updatedMarkup >= 40) {
+                        newBadgeClass = 'good';
+                        newBadgeText = 'Good';
+                    } else if (updatedMarkup >= 20) {
+                        newBadgeClass = 'warning';
+                        newBadgeText = 'Ok';
+                    }
+                    
+                    tr.querySelector('.markup-percent-text').textContent = `${updatedMarkup}%`;
+                    const badge = tr.querySelector('.markup-badge');
+                    badge.className = `markup-badge ${newBadgeClass}`;
+                    badge.textContent = newBadgeText;
+                    
+                    tr.querySelector('.margin-cell').textContent = `₦${updatedMargin.toLocaleString()}`;
+                    
+                    calculateInvoiceTotals();
+                });
+            });
+
+            // Remove button listener
+            tr.querySelector('.remove-row-btn').addEventListener('click', function() {
+                parsedItems = parsedItems.filter(i => i.id !== item.id);
+                rebuildItemsTable();
+            });
+
+            parsedItemsTbody.appendChild(tr);
+        });
+
+        calculateInvoiceTotals();
+    }
+
+    function calculateInvoiceTotals() {
+        let totalCost = 0;
+        parsedItems.forEach(item => {
+            totalCost += (item.qty * item.unit_cost);
+        });
+
+        displayTotalCost.textContent = Math.round(totalCost).toLocaleString();
+        totalCostInput.value = totalCost;
+        itemsJsonInput.value = JSON.stringify(parsedItems);
+    }
+
+    function escapeHtml(text) {
+        return text
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#039;");
+    }
+
+    // Intercept form submit for validation
+    confirmForm.addEventListener('submit', function(e) {
+        if (parsedItems.length === 0) {
+            e.preventDefault();
+            alert('Cannot confirm restock. The invoice must have at least one line item.');
+            return;
+        }
+
+        // Validate individual parts
+        for (const item of parsedItems) {
+            if (!item.part_name.trim()) {
+                e.preventDefault();
+                alert('All parts must have a valid name.');
+                return;
+            }
+            if (item.qty <= 0) {
+                e.preventDefault();
+                alert(`Part "${item.part_name}" has a stock quantity less than or equal to 0.`);
+                return;
+            }
+            if (item.selling_price < item.unit_cost) {
+                const proceed = confirm(`Warning: Part "${item.part_name}" is configured with a selling price (₦${item.selling_price}) below its cost (₦${item.unit_cost}). Do you still want to proceed?`);
+                if (!proceed) {
+                    e.preventDefault();
+                    return;
+                }
+            }
+        }
+
+        // Update items JSON one last time
+        itemsJsonInput.value = JSON.stringify(parsedItems);
+    });
+});
+</script>
+{% endblock %}

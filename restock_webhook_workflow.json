@@ -1,0 +1,247 @@
+{
+  "name": "FixFlow WhatsApp Invoice Restock Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "whatsapp-restock-webhook",
+        "options": {}
+      },
+      "id": "e93fca1c-f236-4bfd-a128-d7b69c7333a9",
+      "name": "Meta Webhook Trigger",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        250,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{ $json[\"body\"][\"entry\"][0][\"changes\"][0][\"value\"][\"messages\"][0][\"type\"] }}",
+              "value2": "document"
+            }
+          ]
+        }
+      },
+      "id": "a988d8b9-502a-4db3-bd77-0c9f872c69e2",
+      "name": "Is Document?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        480,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://graph.facebook.com/v19.0/{{ $json[\"body\"][\"entry\"][0][\"changes\"][0][\"value\"][\"messages\"][0][\"document\"][\"id\"] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "59cb4a56-02bf-4f24-a212-3be9cf8e11a3",
+      "name": "Get Meta Media URL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        700,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "whatsapp_token_credential_placeholder",
+          "name": "WhatsApp Permanent Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "={{ $json[\"url\"] }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "responseFormat": "file",
+        "options": {}
+      },
+      "id": "493cbe82-f94d-4812-9c12-ef491cf02a34",
+      "name": "Download PDF Binary",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        920,
+        220
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "whatsapp_token_credential_placeholder",
+          "name": "WhatsApp Permanent Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gemini-1.5-flash",
+        "prompt": "You are a laboratory and inventory data extraction assistant. Parse this purchase invoice document. Extract the:\n- Supplier Name\n- Invoice Number\n- Total Cost (numerical float)\n- List of parts purchased containing: part_name (standardized name), qty (integer), and unit_cost (float).\n\nReturn ONLY a raw JSON format output matching this exact JSON schema (do not wrap in markdown ```json blocks):\n{\n  \"supplier_name\": \"string\",\n  \"invoice_number\": \"string\",\n  \"total_cost\": number,\n  \"items\": [{\"part_name\": \"string\", \"qty\": number, \"unit_cost\": number}]\n}",
+        "options": {
+          "temperature": 0.15
+        }
+      },
+      "id": "c9ab8d12-39bd-491a-96e2-2be81cf03a29",
+      "name": "Gemini 1.5 Flash Parse Invoice",
+      "type": "n8n-nodes-base.googleGemini",
+      "typeVersion": 1,
+      "position": [
+        1140,
+        220
+      ],
+      "credentials": {
+        "googleGeminiApi": {
+          "id": "google_gemini_api_key_placeholder",
+          "name": "Google Gemini API Key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:5000/api/admin/inventory/import",
+        "sendHeaders": true,
+        "headers": {
+          "parameters": [
+            {
+              "name": "X-API-Key",
+              "value": "fixflow-restock-secret-token-2026"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "supplier_name",
+              "value": "={{ $json[\"supplier_name\"] }}"
+            },
+            {
+              "name": "invoice_number",
+              "value": "={{ $json[\"invoice_number\"] }}"
+            },
+            {
+              "name": "total_cost",
+              "value": "={{ $json[\"total_cost\"] }}"
+            },
+            {
+              "name": "items",
+              "value": "={{ $json[\"items\"] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "e98e2ac4-71be-49b4-b91c-2df67bd39e4a",
+      "name": "Post to FixFlow API",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.1,
+      "position": [
+        1360,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "messaging_product": "whatsapp",
+        "to": "={{ $('Is Document?').item.json[\"body\"][\"entry\"][0][\"changes\"][0][\"value\"][\"messages\"][0][\"from\"] }}",
+        "type": "text",
+        "text": {
+          "body": "✅ *Inventory Restocked Successfully!*\n\n*Supplier:* {{ $json[\"supplier_name\"] }}\n*Invoice No:* {{ $json[\"invoice_number\"] }}\n*Items Added:* {{ $json[\"summary\"][\"items_added\"] }}\n*Items Updated:* {{ $json[\"summary\"][\"items_updated\"] }}\n*Total Cost:* ₦{{ $json[\"summary\"][\"total_cost\"] | number_format(0) }}\n\nFixFlow database has been updated automatically."
+        }
+      },
+      "id": "19cd8e41-01be-49da-a212-0cf76d491c26",
+      "name": "Send WhatsApp Confirmation",
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1,
+      "position": [
+        1580,
+        220
+      ],
+      "credentials": {
+        "whatsAppApi": {
+          "id": "whatsapp_credential_placeholder",
+          "name": "WhatsApp Business Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Meta Webhook Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Document?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Document?": {
+      "main": [
+        [
+          {
+            "node": "Get Meta Media URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Meta Media URL": {
+      "main": [
+        [
+          {
+            "node": "Download PDF Binary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download PDF Binary": {
+      "main": [
+        [
+          {
+            "node": "Gemini 1.5 Flash Parse Invoice",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini 1.5 Flash Parse Invoice": {
+      "main": [
+        [
+          {
+            "node": "Post to FixFlow API",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Post to FixFlow API": {
+      "main": [
+        [
+          {
+            "node": "Send WhatsApp Confirmation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "staticData": {},
+  "pinData": {}
+}

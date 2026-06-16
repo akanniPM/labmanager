@@ -1,0 +1,207 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repair.client_name }} — Repair{% endblock %}
+{% block page_title %}Repair Details{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-ghost btn-sm">&larr; Back to Repairs</a>
+{% endblock %}
+
+{% block content %}
+<!-- Header -->
+<div class="detail-header">
+    <div>
+        <div class="detail-title">{{ repair.client_name }}</div>
+        <div style="color: var(--text-muted); font-size: 0.9rem; margin-top: 4px;">{{ repair.device_info }}</div>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <span class="badge badge-{{ repair.status|lower }}" style="font-size: 0.85rem; padding: 6px 16px;">{{ repair.status }}</span>
+        {% if repair.status != 'Collected' %}
+        <form action="{{ url_for('repairs.update_status', repair_id=repair.id) }}" method="POST" style="display: inline;">
+            <button type="submit" class="btn btn-success btn-sm">
+                Advance to {{ statuses[repair.status_index + 1] if repair.status_index < statuses|length - 1 else 'Done' }} &rarr;
+            </button>
+        </form>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Progress Bar -->
+<div class="progress-bar-container fade-in">
+    <div class="progress-steps">
+        <div class="progress-fill" style="width: {{ (repair.status_index / (statuses|length - 1) * 90)|int }}%;"></div>
+        {% for status in statuses %}
+        <div class="progress-step {% if loop.index0 < repair.status_index %}completed{% elif loop.index0 == repair.status_index %}active{% endif %}">
+            <div class="progress-dot">
+                {% if loop.index0 < repair.status_index %}
+                <svg class="icon" style="width: 14px; height: 14px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                {% else %}
+                {{ loop.index }}
+                {% endif %}
+            </div>
+            <div class="progress-step-label">{{ status }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="detail-grid">
+    <!-- Left Column: Info + Parts -->
+    <div>
+        <!-- Client & Device Info -->
+        <div class="card fade-in stagger-1" style="margin-bottom: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">Client Information</h3>
+            </div>
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">Client Name</div>
+                    <div class="info-value">{{ repair.client_name }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Phone Number</div>
+                    <div class="info-value">{{ repair.client_phone }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Device</div>
+                    <div class="info-value">{{ repair.device_info }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Checked In</div>
+                    <div class="info-value">{{ repair.checked_in_at.strftime('%b %d, %Y at %H:%M') if repair.checked_in_at else '—' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Current Technician</div>
+                    <div class="info-value">{{ repair.current_tech.name if repair.current_tech else 'Unassigned' }}</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Total Billing</div>
+                    <div class="info-value"><span class="naira">{{ "{:,.0f}".format(repair.total_billing) }}</span></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Parts Used -->
+        <div class="card fade-in stagger-2" style="margin-bottom: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">Parts Allocated</h3>
+                {% if repair.status != 'Collected' %}
+                <button class="btn btn-ghost btn-sm" data-modal="add-part-modal">+ Add Part</button>
+                {% endif %}
+            </div>
+
+            {% if parts_logs %}
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Part</th>
+                            <th>Qty</th>
+                            <th>Cost</th>
+                            <th>Allocated To</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in parts_logs %}
+                        <tr>
+                            <td style="color: var(--text-primary); font-weight: 500;">{{ log.part.part_name if log.part else 'Unknown' }}</td>
+                            <td>{{ log.qty }}</td>
+                            <td><span class="naira">{{ "{:,.0f}".format(log.purchase_cost) }}</span></td>
+                            <td style="color: var(--text-muted);">{{ log.technician.name if log.technician else '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-state" style="padding: 30px;">
+                <p>No parts allocated yet.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Billing Update -->
+        {% if repair.status != 'Collected' %}
+        <div class="card fade-in stagger-3">
+            <div class="card-header">
+                <h3 class="card-title">Update Billing</h3>
+            </div>
+            <form action="{{ url_for('repairs.update_billing', repair_id=repair.id) }}" method="POST" class="form-inline">
+                <div class="form-group" style="flex: 1;">
+                    <label class="form-label" for="amount">Total Amount (₦)</label>
+                    <input type="number" class="form-control" name="amount" id="amount"
+                           value="{{ repair.total_billing|int }}" step="100" min="0">
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Update</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Actions + Handover Log -->
+    <div>
+        <!-- Assign Technician -->
+        {% if repair.status != 'Collected' %}
+        <div class="card fade-in stagger-2" style="margin-bottom: 24px;">
+            <div class="card-header">
+                <h3 class="card-title">Assign Technician</h3>
+            </div>
+            <form action="{{ url_for('repairs.assign_tech', repair_id=repair.id) }}" method="POST">
+                <div class="form-group">
+                    <select name="technician_id" class="form-control">
+                        <option value="">— Select Technician —</option>
+                        {% for tech in technicians %}
+                        <option value="{{ tech.id }}" {% if repair.current_tech_id == tech.id %}selected{% endif %}>
+                            {{ tech.name }} ({{ tech.specialization }})
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm" style="width: 100%;">Assign / Reassign</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <!-- Handover History -->
+        <div class="card fade-in stagger-3">
+            <div class="card-header">
+                <h3 class="card-title">Handover History</h3>
+            </div>
+            {% if repair.handover_logs %}
+            <div class="handover-log">{{ repair.handover_logs }}</div>
+            {% else %}
+            <div style="color: var(--text-muted); font-size: 0.85rem; padding: 10px 0;">No handovers recorded yet.</div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Add Part Modal -->
+<div class="modal-overlay" id="add-part-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Allocate Part to Repair</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="{{ url_for('repairs.add_part', repair_id=repair.id) }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="part_id">Select Part</label>
+                <select name="part_id" id="part_id" class="form-control" required>
+                    <option value="">— Choose a part —</option>
+                    {% for item in inventory %}
+                    <option value="{{ item.id }}">{{ item.part_name }} ({{ item.qty_in_stock }} in stock)</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="qty">Quantity</label>
+                <input type="number" class="form-control" name="qty" id="qty" value="1" min="1">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Allocate Part</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

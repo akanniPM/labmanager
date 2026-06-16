@@ -1,0 +1,59 @@
+{% extends "public_base.html" %}
+
+{% block title %}Catalog — Device Spare Parts{% endblock %}
+
+{% block content %}
+<section class="catalog-hero">
+    <h1>Genuine Device Spare Parts</h1>
+    <p>Premium replacement screens, batteries, charging boards, and ICs. Build your cart and place your order instantly over WhatsApp.</p>
+</section>
+
+<div class="catalog-container">
+    {% if items %}
+    <div class="product-grid">
+        {% for item in items %}
+        <div class="product-card {% if item.qty_in_stock == 0 %}out-of-stock{% endif %}">
+            <div class="product-header">
+                <div class="product-badge">Grade A</div>
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><polygon points="12 22.08 12 12 3 6.92 3 17.08 12 22.08"/><polygon points="12 12 21 6.92 21 17.08 12 22.08"/><polygon points="12 2 3 6.92 12 12 21 6.92 12 2"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+            </div>
+            <div class="product-body">
+                <h3 class="product-title">{{ item.part_name }}</h3>
+                <div class="product-meta">
+                    <span class="product-price naira">{{ "{:,.0f}".format(item.selling_price) }}</span>
+                    {% if item.qty_in_stock > 0 %}
+                    <span class="product-status in-stock">In Stock</span>
+                    {% else %}
+                    <span class="product-status out">Out of Stock</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="product-actions">
+                {% if item.qty_in_stock > 0 %}
+                <button class="btn btn-primary btn-sm add-to-cart-btn" 
+                        data-id="{{ item.id }}" 
+                        data-name="{{ item.part_name }}" 
+                        data-price="{{ item.selling_price|int }}"
+                        style="width: 100%;">
+                    Add to Cart
+                </button>
+                {% else %}
+                <button class="btn btn-ghost btn-sm" disabled style="width: 100%;">
+                    Unavailable
+                </button>
+                {% endif %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="16.5" y1="9.4" x2="7.5" y2="4.21"/><polygon points="12 22.08 12 12 3 6.92 3 17.08 12 22.08"/><polygon points="12 12 21 6.92 21 17.08 12 22.08"/><polygon points="12 2 3 6.92 12 12 21 6.92 12 2"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
+        </div>
+        <h3>No parts available</h3>
+        <p>The spare parts catalog is currently empty. Please check back later.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}Repairs{% endblock %}
+{% block page_title %}Repairs{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('repairs.new_repair') }}" class="btn btn-primary btn-sm">+ New Repair</a>
+{% endblock %}
+
+{% block content %}
+<!-- Toolbar: Search + Filters -->
+<div class="toolbar">
+    <div class="toolbar-left">
+        <form class="search-bar" method="GET" action="{{ url_for('repairs.list_repairs') }}">
+            <span class="search-icon">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            </span>
+            <input type="text" class="form-control" name="search" id="table-search"
+                   placeholder="Search by client, phone, or device..."
+                   value="{{ search }}">
+            {% if status_filter %}
+            <input type="hidden" name="status" value="{{ status_filter }}">
+            {% endif %}
+        </form>
+
+        <div class="filter-pills">
+            <a href="{{ url_for('repairs.list_repairs') }}"
+               class="filter-pill {% if not status_filter %}active{% endif %}">All</a>
+            {% for status in statuses %}
+            <a href="{{ url_for('repairs.list_repairs', status=status) }}"
+               class="filter-pill {% if status_filter == status %}active{% endif %}">{{ status }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Repairs Table -->
+<div class="card">
+    {% if repairs %}
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Device</th>
+                    <th>Technician</th>
+                    <th>Status</th>
+                    <th>Billing</th>
+                    <th>Checked In</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for repair in repairs %}
+                <tr>
+                    <td>
+                        <div class="client-name">{{ repair.client_name }}</div>
+                        <div class="device-info">{{ repair.client_phone }}</div>
+                    </td>
+                    <td style="color: var(--text-secondary); max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                        {{ repair.device_info }}
+                    </td>
+                    <td style="color: var(--text-secondary);">
+                        {{ repair.current_tech.name if repair.current_tech else '—' }}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ repair.status|lower }}">{{ repair.status }}</span>
+                    </td>
+                    <td class="font-semibold">
+                        {% if repair.total_billing > 0 %}
+                        <span class="naira">{{ "{:,.0f}".format(repair.total_billing) }}</span>
+                        {% else %}—{% endif %}
+                    </td>
+                    <td style="color: var(--text-muted); font-size: 0.82rem;">
+                        {{ repair.checked_in_at.strftime('%b %d, %H:%M') if repair.checked_in_at else '—' }}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('repairs.detail', repair_id=repair.id) }}" class="action-link">View &rarr;</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </div>
+        <h3>No repairs found</h3>
+        <p>{% if search or status_filter %}Try adjusting your search or filter.{% else %}Create your first repair job to get started.{% endif %}</p>
+        <a href="{{ url_for('repairs.new_repair') }}" class="btn btn-primary">+ New Repair</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

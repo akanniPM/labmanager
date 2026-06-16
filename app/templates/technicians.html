@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}Technicians{% endblock %}
+{% block page_title %}Technicians{% endblock %}
+
+{% block topbar_actions %}
+<button class="btn btn-primary btn-sm" data-modal="add-tech-modal">+ Add Technician</button>
+{% endblock %}
+
+{% block content %}
+<div class="tech-grid">
+    {% for tech in technicians %}
+    <div class="tech-card fade-in stagger-{{ loop.index % 6 }}">
+        <div class="tech-card-header">
+            <div class="tech-avatar av-{{ loop.index % 6 + 1 }}">{{ tech.name[0] }}</div>
+            <div class="flex-1 min-w-0">
+                <div class="tech-name">{{ tech.name }}</div>
+                <div class="tech-spec">{{ tech.specialization }}</div>
+            </div>
+            <span class="badge {% if tech.is_active %}badge-active{% else %}badge-inactive{% endif %}">
+                {{ 'Active' if tech.is_active else 'Inactive' }}
+            </span>
+        </div>
+
+        <div class="tech-stats">
+            <div class="tech-stat">
+                <div class="tech-stat-value" style="color: var(--text-primary);">{{ tech.active_job_count }}</div>
+                <div class="tech-stat-label">Active Jobs</div>
+            </div>
+            <div class="tech-stat">
+                <div class="tech-stat-value">{{ tech.primary_repairs.count() }}</div>
+                <div class="tech-stat-label">Total Jobs</div>
+            </div>
+        </div>
+
+        <div class="pt-3">
+            <form action="{{ url_for('technicians.toggle_active', tech_id=tech.id) }}" method="POST">
+                <button type="submit" class="btn {% if tech.is_active %}btn-ghost{% else %}btn-success{% endif %} btn-sm" style="width: 100%;">
+                    {% if tech.is_active %}Deactivate{% else %}Activate{% endif %}
+                </button>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <div class="empty-state" style="grid-column: 1 / -1;">
+        <div class="empty-icon">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </div>
+        <h3>No technicians yet</h3>
+        <p>Add your first technician to start assigning repair jobs.</p>
+        <button class="btn btn-primary" data-modal="add-tech-modal">+ Add Technician</button>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Add Technician Modal -->
+<div class="modal-overlay" id="add-tech-modal">
+    <div class="modal">
+        <div class="modal-header">
+            <h3 class="modal-title">Add New Technician</h3>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="{{ url_for('technicians.create_technician') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="tech-name">Full Name *</label>
+                <input type="text" class="form-control" name="name" id="tech-name"
+                       placeholder="e.g. Chidi Nwosu" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="tech-spec">Specialization *</label>
+                <input type="text" class="form-control" name="specialization" id="tech-spec"
+                       placeholder="e.g. Motherboard & IC Repair" required>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" data-modal-close>Cancel</button>
+                <button type="submit" class="btn btn-primary">Add Technician</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

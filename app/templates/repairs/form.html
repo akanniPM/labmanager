@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}New Repair{% endblock %}
+{% block page_title %}New Repair Intake{% endblock %}
+
+{% block topbar_actions %}
+<a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-ghost btn-sm">&larr; Back to Repairs</a>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px;">
+    <div class="card fade-in">
+        <div class="card-header">
+            <h3 class="card-title">
+                <svg class="icon" style="margin-right: 6px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+                Device Intake Form
+            </h3>
+        </div>
+        <form action="{{ url_for('repairs.create_repair') }}" method="POST">
+            <div class="form-group">
+                <label class="form-label" for="client_name">Client Name *</label>
+                <input type="text" class="form-control" name="client_name" id="client_name"
+                       placeholder="e.g. Aisha Mohammed" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="client_phone">Phone Number *</label>
+                <input type="tel" class="form-control" name="client_phone" id="client_phone"
+                       placeholder="e.g. 08012345678" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="device_info">Device & Issue *</label>
+                <input type="text" class="form-control" name="device_info" id="device_info"
+                       placeholder="e.g. iPhone 15 Pro Max — cracked screen" required>
+            </div>
+
+            <div class="form-group">
+                <label class="form-label" for="technician_id">Assign Technician (optional)</label>
+                <select name="technician_id" id="technician_id" class="form-control">
+                    <option value="">— Assign later —</option>
+                    {% for tech in technicians %}
+                    <option value="{{ tech.id }}">{{ tech.name }} — {{ tech.specialization }}</option>
+                    {% endfor %}
+                </select>
+                <div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 6px;">
+                    If assigned now, status will be set to "Assigned" automatically.
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 28px;">
+                <button type="submit" class="btn btn-primary">Create Repair Job</button>
+                <a href="{{ url_for('repairs.list_repairs') }}" class="btn btn-ghost">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
